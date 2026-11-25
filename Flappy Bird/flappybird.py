@@ -1,3 +1,4 @@
+import random
 import pygame
 pygame.init()
 
@@ -10,13 +11,29 @@ ground=pygame.image.load(r'C:\Users\Ekaansh\Desktop\Coding Jetlearn\Pro Game Dev
 
 flying=False
 gameover=False
+pipegap=150
+pipetime=1500
+lastpipe=pygame.time.get_ticks()-pipetime
+score=0
+pipepassed=False
+
 
 class Pipes(pygame.sprite.Sprite):
-    def __init__(self,x,y):
+    def __init__(self,x,y,pos):
         super().__init__()
         pipe=pygame.image.load(r'C:\Users\Ekaansh\Desktop\Coding Jetlearn\Pro Game Development\Flappy Bird\assets\pipe.png')
         self.image=pipe
         self.rect=self.image.get_rect()
+        if pos==1:
+            self.image=pygame.transform.flip(self.image,False,True)
+            self.rect.bottomleft=x,y-pipegap//2
+        elif pos==-1:
+            self.rect.topleft=x,y+pipegap//2
+
+    def update(self):
+        self.rect.x=self.rect.x-scrollspeed
+        if self.rect.right<0:
+            self.kill()
 
 class Bird(pygame.sprite.Sprite):
     def __init__(self,x,y):
@@ -32,6 +49,7 @@ class Bird(pygame.sprite.Sprite):
         self.counter=0
         self.velocity=0
         self.click=False
+
     def update(self):
         #Gravity
         if flying:
@@ -68,8 +86,6 @@ bird=Bird(50,HEIGHT/2)
 groupbirds.add(bird)     
 
 grouppipes=pygame.sprite.Group()
-pipe=Pipes(WIDTH/2,HEIGHT/2)
-grouppipes.add(pipe)
 
 clock=pygame.time.Clock()
 fps=60
@@ -79,14 +95,28 @@ run=True
 while run:
     clock.tick(fps)
     window.blit(background,(0,0))
+    grouppipes.draw(window)
     window.blit(ground,(groundpos,768))
     groupbirds.draw(window)
     groupbirds.update()
-    grouppipes.draw(window)
-    if not gameover:
+
+    if pygame.sprite.groupcollide(groupbirds,grouppipes,False,False) or bird.rect.top<0:
+        gameover=True
+
+    if not gameover and flying==True:
         groundpos=groundpos-scrollspeed
         if abs(groundpos)>35:
             groundpos=0
+
+        timenow=pygame.time.get_ticks()
+        if timenow-lastpipe>=pipetime:
+            pipeheight=random.randint(-100,100)
+            top=Pipes(WIDTH,HEIGHT/2+pipeheight,1)
+            bottom=Pipes(WIDTH,HEIGHT/2+pipeheight,-1)
+            grouppipes.add(top)
+            grouppipes.add(bottom)
+            lastpipe=timenow
+    grouppipes.update()
 
     #Check if the bird has hit the ground
     if bird.rect.bottom>=768:
