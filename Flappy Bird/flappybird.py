@@ -11,11 +11,12 @@ ground=pygame.image.load(r'C:\Users\Ekaansh\Desktop\Coding Jetlearn\Pro Game Dev
 
 flying=False
 gameover=False
-pipegap=150
+pipegap=165
 pipetime=1500
 lastpipe=pygame.time.get_ticks()-pipetime
 score=0
-pipepassed=False
+passingpipe=False
+font=pygame.font.SysFont('Arial',50,True,True)
 
 
 class Pipes(pygame.sprite.Sprite):
@@ -81,11 +82,27 @@ class Bird(pygame.sprite.Sprite):
         else:
             self.image=pygame.transform.rotate(self.birds[self.index],-45)
 
+class Restart(pygame.sprite.Sprite):
+    def __init__(self,x,y):
+        super().__init__()
+        self.image=pygame.image.load(r'C:\Users\Ekaansh\Desktop\Coding Jetlearn\Pro Game Development\Flappy Bird\assets\restart.png')
+        self.rect=self.image.get_rect()
+        self.rect.center=x,y
+
+
+def showscore():
+    scoretext=font.render(str(score),True,'Black')
+    window.blit(scoretext,(WIDTH/2-scoretext.get_width()/2,75))
+
 groupbirds=pygame.sprite.Group()
 bird=Bird(50,HEIGHT/2)
 groupbirds.add(bird)     
 
 grouppipes=pygame.sprite.Group()
+
+grouprestart=pygame.sprite.Group()
+button=Restart(WIDTH/2,HEIGHT/2)
+grouprestart.add(button)
 
 clock=pygame.time.Clock()
 fps=60
@@ -99,9 +116,13 @@ while run:
     window.blit(ground,(groundpos,768))
     groupbirds.draw(window)
     groupbirds.update()
+    showscore()
 
     if pygame.sprite.groupcollide(groupbirds,grouppipes,False,False) or bird.rect.top<0:
         gameover=True
+
+    if gameover:
+        grouprestart.draw(window)
 
     if not gameover and flying==True:
         groundpos=groundpos-scrollspeed
@@ -116,6 +137,16 @@ while run:
             grouppipes.add(top)
             grouppipes.add(bottom)
             lastpipe=timenow
+
+        if len(grouppipes)>0:
+            if groupbirds.sprites()[0].rect.left>grouppipes.sprites()[0].rect.left \
+            and groupbirds.sprites()[0].rect.right<grouppipes.sprites()[0].rect.right \
+            and passingpipe==False:
+                passingpipe=True
+            if passingpipe:
+                if groupbirds.sprites()[0].rect.left>grouppipes.sprites()[0].rect.right:
+                    score=score+1
+                    passingpipe=False
     grouppipes.update()
 
     #Check if the bird has hit the ground
